@@ -1,0 +1,392 @@
+
+import numpy as np
+import math
+import bpy
+import os
+from mathutils import Euler
+from bpy_extras.node_shader_utils import PrincipledBSDFWrapper
+'''
+def reset_blend():
+    bpy.ops.wm.read_factory_settings()
+
+    for scene in bpy.data.scenes:
+        for obj in scene.objects:
+            scene.objects.unlink(obj)
+
+    # only worry about data in the startup scene
+    for bpy_data_iter in (
+            bpy.data.objects,
+            bpy.data.meshes,
+            bpy.data.lamps,
+            bpy.data.cameras,
+            ):
+        for id_data in bpy_data_iter:
+            bpy_data_iter.remove(id_data)
+'''
+
+
+def makeMaterial(name, diffuse, roughness):
+    # Choose blender material color and properties
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    principled = PrincipledBSDFWrapper(mat, is_readonly=False)
+    principled.base_color = diffuse
+    principled.roughness = roughness
+    return mat
+    
+def setMaterial(ob, mat):
+    me = ob.data
+    me.materials.append(mat)
+
+def rotation_matrix(axis, theta):
+    """
+    Return the rotation matrix associated with counterclockwise rotation about
+    the given axis by theta radians.
+    """
+    axis = np.asarray(axis)
+    axis = axis/math.sqrt(np.dot(axis, axis))
+    a = math.cos(theta/2.0)
+    b, c, d = -axis*math.sin(theta/2.0)
+    aa, bb, cc, dd = a*a, b*b, c*c, d*d
+    bc, ad, ac, ab, bd, cd = b*c, a*d, a*c, a*b, b*d, c*d
+    return np.array([[aa+bb-cc-dd, 2*(bc+ad), 2*(bd-ac)],
+                     [2*(bc-ad), aa+cc-bb-dd, 2*(cd+ab)],
+                     [2*(bd+ac), 2*(cd-ab), aa+dd-bb-cc]])
+
+def cylinder_between(x1, y1, z1, x2, y2, z2, r):
+
+  dx = x2 - x1
+  dy = y2 - y1
+  dz = z2 - z1    
+  dist = math.sqrt(dx**2 + dy**2 + dz**2)
+
+  bpy.ops.mesh.primitive_cylinder_add(
+      radius = r,
+      vertices = 100,
+      depth = dist,
+      location = (dx/2 + x1, dy/2 + y1, dz/2 + z1)   
+  ) 
+
+  phi = math.atan2(dy, dx) 
+  theta = math.acos(dz/dist) 
+
+  bpy.context.object.rotation_euler[1] = theta 
+  bpy.context.object.rotation_euler[2] = phi 
+
+bpy.ops.object.select_all(action='SELECT')
+
+bpy.ops.object.delete() 
+
+def make_octahedron(r = 0.01, length = 1):
+
+
+    cylinder_between(0,0,0,0,0,length,r)
+
+    cylinder_between(2*r,0,0,2*r,0,length,r)
+
+    cylinder_between(-2*r/2,-r*1.732,0,-2*r/2,-r*1.732,length,r)
+
+    cylinder_between(0,-2*r*1.732,0,0,-2*r*1.732,length,r)
+
+    cylinder_between(2*r,-2*r*1.732,0,2*r,-2*r*1.732,length,r)
+
+    cylinder_between(r*3,-r*1.732,0,r*3,-r*1.732,length,r)
+
+    bpy.ops.object.select_all(action='SELECT')
+
+    bpy.ops.object.join()
+    
+    bpy.ops.object.origin_set(type='ORIGIN_CENTER_OF_MASS')
+    
+    bpy.context.selected_objects[0].location = (0,0,0)
+
+    bpy.ops.transform.rotate(value = np.pi/2, orient_axis = 'X',orient_type='GLOBAL')
+
+    bpy.ops.object.duplicate()
+
+    bpy.ops.transform.translate(value=(1/2, 1/2, 0))
+
+    bpy.ops.transform.rotate(value = np.pi/2, orient_axis = 'Z',orient_type='GLOBAL')
+
+    bpy.ops.object.duplicate()
+
+    bpy.ops.transform.translate(value=(1/2, -1/2, 0))
+
+    bpy.ops.transform.rotate(value = np.pi/2, orient_axis = 'Z',orient_type='GLOBAL')
+
+    bpy.ops.object.duplicate()
+
+    bpy.context.selected_objects[0].name = 'cylinder_to_rotate'
+
+    bpy.ops.object.origin_set(type='ORIGIN_CENTER_OF_MASS')
+
+    bpy.ops.transform.translate(value=(-1/2, -1/2, 0))
+
+    bpy.ops.transform.rotate(value = np.pi/2, orient_axis = 'Z',orient_type='GLOBAL')
+
+    bpy.ops.object.duplicate()
+
+    bpy.context.selected_objects[0].name = 'edge1'
+    bpy.data.objects['edge1'].location = (1/4,1/4, 1.414/4)
+    #bpy.ops.transform.translate(value=(-0.5*length, length, 1.414/2*length))
+
+    bpy.data.objects['edge1'].rotation_euler = (0,np.pi/4,-np.pi/4)
+
+    #bpy.ops.transform.rotate(value = np.pi/4, orient_axis = 'Y',orient_type='GLOBAL')
+
+    bpy.data.objects['cylinder_to_rotate'].select_set(True) 
+    bpy.data.objects['edge1'].select_set(False)
+    bpy.ops.object.duplicate()
+    bpy.context.selected_objects[0].name = 'edge2'
+    bpy.data.objects['edge2'].location = (1/4,1/4,- 1.414/4)
+
+    bpy.data.objects['edge2'].rotation_euler = (0,-np.pi/4,-np.pi/4)
+
+
+    bpy.data.objects['cylinder_to_rotate'].select_set(True) 
+    bpy.data.objects['edge2'].select_set(False)
+    bpy.ops.object.duplicate()
+    bpy.context.selected_objects[0].name = 'edge3'
+    bpy.data.objects['edge3'].location = (3/4 ,1/4, - 1.414/4)
+    bpy.data.objects['edge3'].rotation_euler = (0,np.pi/4,np.pi/4)
+
+
+
+    bpy.data.objects['cylinder_to_rotate'].select_set(True) 
+    bpy.data.objects['edge3'].select_set(False)
+    bpy.ops.object.duplicate()
+    bpy.context.selected_objects[0].name = 'edge4'
+    bpy.data.objects['edge4'].location = (3/4 ,1/4,  + 1.414/4)
+    bpy.data.objects['edge4'].rotation_euler = (0,-np.pi/4,np.pi/4)
+
+    bpy.data.objects['cylinder_to_rotate'].select_set(True) 
+    bpy.data.objects['edge4'].select_set(False)
+    bpy.ops.object.duplicate()
+    bpy.context.selected_objects[0].name = 'edge5'
+    bpy.data.objects['edge5'].location = (1/4,-1/4, - 1.414/4)
+    bpy.data.objects['edge5'].rotation_euler = (0,-np.pi/4,np.pi/4)
+
+
+    bpy.data.objects['cylinder_to_rotate'].select_set(True) 
+    bpy.data.objects['edge5'].select_set(False)
+    bpy.ops.object.duplicate()
+    bpy.context.selected_objects[0].name = 'edge6'
+    bpy.data.objects['edge6'].location = (1/4 ,-1/4, + 1.414/4)
+    bpy.data.objects['edge6'].rotation_euler = (0,np.pi/4,np.pi/4)
+
+
+    bpy.data.objects['cylinder_to_rotate'].select_set(True) 
+    bpy.data.objects['edge6'].select_set(False)
+    bpy.ops.object.duplicate()
+    bpy.context.selected_objects[0].name = 'edge7'
+    bpy.data.objects['edge7'].location = (3/4,-1/4, - 1.414/4)
+    bpy.data.objects['edge7'].rotation_euler = (0,np.pi/4,-np.pi/4)
+
+
+    bpy.data.objects['cylinder_to_rotate'].select_set(True) 
+    bpy.data.objects['edge7'].select_set(False)
+    bpy.ops.object.duplicate()
+    bpy.context.selected_objects[0].name = 'edge8'
+    bpy.data.objects['edge8'].location = (3/4 ,-1/4,  + 1.414/4)
+    bpy.data.objects['edge8'].rotation_euler = (0,-np.pi/4,-np.pi/4)
+    
+    bpy.ops.object.select_all(action='SELECT')
+    
+    bpy.ops.object.join()
+    
+    bpy.context.selected_objects[0].name = 'Octahedron_1'
+    
+    bpy.ops.object.origin_set(type='ORIGIN_CENTER_OF_MASS')
+    
+    bpy.data.objects['Octahedron_1'].location = (0,0,0)
+    
+    bpy.data.objects['Octahedron_1'].rotation_euler = (0,np.pi/4,0)
+    
+def make_sphere(r):
+
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius= r, location=(0.0, 0.0, 0.0))
+        ob = bpy.data.objects.get('Sphere')
+        for poly in ob.data.polygons:
+            poly.use_smooth = True
+            
+        bpy.context.selected_objects[0].name = 'Sphere_1'
+
+
+
+red = makeMaterial('Red', (1,0,0), 0.5)
+blue = makeMaterial('Blue', (0.111,0.647,0.8), 0.0)
+yellow = makeMaterial('Yellow', (1,0.880,0.176), 0.2)
+white = makeMaterial('White', (0.8,0.8,0.8), 0.0)
+purple = makeMaterial('Purple',(0.372,0.068,0.8), 0.0)
+
+
+make_octahedron(r = 0.01, length = 0.9)
+
+make_sphere(r = (np.sqrt(2) - 1)/2)
+
+
+#ratio determines the spacing between octahedrons
+ratio = 1.
+
+
+b_vector_1 = np.array([np.sqrt(2)*ratio,0,0])
+b_vector_2 = np.array([0,ratio*np.sqrt(2),0])
+b_vector_3 = np.array([0,0,np.sqrt(2)*ratio])
+
+
+#make octahedron lattice
+
+count = 2
+
+bpy.data.objects['Octahedron_1'].select_set(True)
+
+
+for i in range(3):
+    for j in range(3):
+        for k in range(7):
+            
+            bpy.ops.object.duplicate()
+            
+            temp_name = 'Octahedron_' + str(count)
+            
+            bpy.context.selected_objects[0].name = temp_name
+            count = count + 1
+            
+            R = i*b_vector_1 + j*b_vector_2 + k * b_vector_3 
+            
+            
+            ob = bpy.data.objects[temp_name]
+                
+            setMaterial(ob,white)
+            
+            
+            bpy.data.objects[temp_name].location = (R[0],R[1],R[2])
+            bpy.data.objects[temp_name].select_set(False)
+            bpy.data.objects['Octahedron_1'].select_set(True)
+
+
+bpy.data.objects['Octahedron_1'].select_set(False)
+
+
+#put particles into octahedron, here I put them into every octahedron
+#in principle you can combine a sphere and a octahedron and duplicate together
+#here, I do it this way, so that it is easier to color them differently
+#and it is also easier if you only want to put spheres in certain octahedrons
+
+count = 2            
+
+bpy.data.objects['Sphere_1'].select_set(True)
+
+for i in range(3):
+    for j in range(3):
+        for k in range(7):
+            
+            if k % 3  == 0:
+            
+                bpy.ops.object.duplicate()
+                
+                temp_name = 'Sphere_' + str(count)
+                
+                bpy.context.selected_objects[0].name = temp_name
+                count = count + 1
+                
+                R = i*b_vector_1 + j*b_vector_2 + k * b_vector_3 
+                
+                ob = bpy.data.objects[temp_name]
+                
+                setMaterial(ob,yellow)
+                
+                bpy.data.objects[temp_name].location = (R[0],R[1],R[2])
+                bpy.data.objects[temp_name].select_set(False)
+                bpy.data.objects['Sphere_1'].select_set(True)            
+
+
+
+
+'''
+#label = np.loadtxt('Projects/EDdata/c70fr272.xyz', skiprows = 2, usecols = [1], unpack = True,dtype=str)
+#partxcen, partycen, partzcen, partradius = np.loadtxt('Projects/EDdata/c70fr272.xyz', skiprows = 2, usecols = [2,3,4,5], unpack = True)
+
+    
+# Select all objects in current blender scene
+bpy.ops.object.select_all(action='SELECT')
+
+
+
+# remove everything else
+bpy.ops.object.delete() 
+
+#Make material colors
+red = makeMaterial('Red', (1,0,0), 0.5)
+blue = makeMaterial('Blue', (0.111,0.647,0.8), 0.0)
+yellow = makeMaterial('Yellow', (1,0.880,0.176), 0.2)
+white = makeMaterial('White', (0.8,0.8,0.8), 0.0)
+purple = makeMaterial('Purple',(0.372,0.068,0.8), 0.0)
+
+# The Mingxin method for choosing which layer to draw on
+layer1 = (True, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
+layer2 = (False, True, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
+layer3 = (False, False, True, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
+layer4 = (False, False, False, True, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
+layer5 = (False, False, False, False, True,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
+layer6 = (False, False, False, False, False,True, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
+layer7 = (False, False, False, False, False,False, True, False, False, False,False, False, False, False, False,False, False, False, False, False)
+layer8 = (False, False, False, False, False,False, False, True, False, False,False, False, False, False, False,False, False, False, False, False)
+layer9 = (False, False, False, False, False,False, False, False, True, False,False, False, False, False, False,False, False, False, False, False)
+layer10 = (False, False, False, False, False,False, False, False, False, True,False, False, False, False, False,False, False, False, False, False)
+layer11 = (False, False, False, False, False,False, False, False, False, False,True, False, False, False, False,False, False, False, False, False)
+layer12 = (False, False, False, False, False,False, False, False, False, False,False, True, False, False, False,False, False, False, False, False)
+layer13 = (False, False, False, False, False,False, False, False, False, False,False, False, True, False, False,False, False, False, False, False)
+layer14 = (False, False, False, False, False,False, False, False, False, False,False, False, False, True, False,False, False, False, False, False)
+layer15 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, True,False, False, False, False, False)
+layer16 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,True, False, False, False, False)
+layer17 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, True, False, False, False)
+layer18 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, True, False, False)
+layer19 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, True, False)
+layer20 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, True)
+
+layer = (layer1,layer2,layer3,layer4,layer5,layer6,layer7,layer8,layer9,layer10,layer11,layer12,layer13,layer14,layer15,layer16,layer17,layer18,layer19,layer20)
+chosen_shift = [-40,18,-30]
+radius = 0.5
+
+'''
+'''
+partxcen+=chosen_shift[0]
+partycen+=chosen_shift[1]
+partzcen+=chosen_shift[2]
+scaling = .216/0.5
+partxcen*=scaling
+partycen*=scaling
+partzcen*=scaling
+radius*=scaling
+'''
+'''
+partnum = 0
+bpy.ops.mesh.primitive_uv_sphere_add(location=[partxcen[0],partycen[0],partzcen[0]],radius=radius,segments = 8, ring_count = 4)
+bpy.context.active_object.name = 'Sphere{:.0f}'.format(partnum)
+#Smooth the object for viewing
+bpy.ops.object.shade_smooth()
+# Set the material color
+setMaterial(bpy.context.object, purple)
+
+src_obj = bpy.context.active_object
+scn = bpy.context.scene
+for i in range(len(partxcen)):
+    partnum += 1
+    # Draw a single sphere of a cluster at location of radius size in -a given layer
+    #new_obj = bpy.data.objects.new('Sphere{:.0f}'.format(partnum), src_obj.data)
+    new_obj = src_obj.copy()
+    new_obj.name = 'Sphere{:.0f}'.format(partnum)
+    new_obj.location = [partxcen[i],partycen[i],partzcen[i]]
+    
+    print(new_obj.name)
+    #new_obj.data = src_obj.data.copy()
+    scn.collection.objects.link(new_obj)
+    # Name the object
+    #new_obj.name = 'Sphere{:.0f}'.format(partnum)
+        
+
+
+bpy.context.view_layer.update()
+           
+'''

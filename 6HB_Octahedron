@@ -5,25 +5,6 @@ import bpy
 import os
 from mathutils import Euler
 from bpy_extras.node_shader_utils import PrincipledBSDFWrapper
-'''
-def reset_blend():
-    bpy.ops.wm.read_factory_settings()
-
-    for scene in bpy.data.scenes:
-        for obj in scene.objects:
-            scene.objects.unlink(obj)
-
-    # only worry about data in the startup scene
-    for bpy_data_iter in (
-            bpy.data.objects,
-            bpy.data.meshes,
-            bpy.data.lamps,
-            bpy.data.cameras,
-            ):
-        for id_data in bpy_data_iter:
-            bpy_data_iter.remove(id_data)
-'''
-
 
 def makeMaterial(name, diffuse, roughness):
     # Choose blender material color and properties
@@ -201,7 +182,10 @@ def make_octahedron(r = 0.01, length = 1):
     bpy.data.objects['Octahedron_1'].location = (0,0,0)
     
     bpy.data.objects['Octahedron_1'].rotation_euler = (0,np.pi/4,0)
-    
+
+
+
+
 def make_sphere(r):
 
         bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius= r, location=(0.0, 0.0, 0.0))
@@ -301,92 +285,3 @@ for i in range(3):
                 bpy.data.objects['Sphere_1'].select_set(True)            
 
 
-
-
-'''
-#label = np.loadtxt('Projects/EDdata/c70fr272.xyz', skiprows = 2, usecols = [1], unpack = True,dtype=str)
-#partxcen, partycen, partzcen, partradius = np.loadtxt('Projects/EDdata/c70fr272.xyz', skiprows = 2, usecols = [2,3,4,5], unpack = True)
-
-    
-# Select all objects in current blender scene
-bpy.ops.object.select_all(action='SELECT')
-
-
-
-# remove everything else
-bpy.ops.object.delete() 
-
-#Make material colors
-red = makeMaterial('Red', (1,0,0), 0.5)
-blue = makeMaterial('Blue', (0.111,0.647,0.8), 0.0)
-yellow = makeMaterial('Yellow', (1,0.880,0.176), 0.2)
-white = makeMaterial('White', (0.8,0.8,0.8), 0.0)
-purple = makeMaterial('Purple',(0.372,0.068,0.8), 0.0)
-
-# The Mingxin method for choosing which layer to draw on
-layer1 = (True, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
-layer2 = (False, True, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
-layer3 = (False, False, True, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
-layer4 = (False, False, False, True, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
-layer5 = (False, False, False, False, True,False, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
-layer6 = (False, False, False, False, False,True, False, False, False, False,False, False, False, False, False,False, False, False, False, False)
-layer7 = (False, False, False, False, False,False, True, False, False, False,False, False, False, False, False,False, False, False, False, False)
-layer8 = (False, False, False, False, False,False, False, True, False, False,False, False, False, False, False,False, False, False, False, False)
-layer9 = (False, False, False, False, False,False, False, False, True, False,False, False, False, False, False,False, False, False, False, False)
-layer10 = (False, False, False, False, False,False, False, False, False, True,False, False, False, False, False,False, False, False, False, False)
-layer11 = (False, False, False, False, False,False, False, False, False, False,True, False, False, False, False,False, False, False, False, False)
-layer12 = (False, False, False, False, False,False, False, False, False, False,False, True, False, False, False,False, False, False, False, False)
-layer13 = (False, False, False, False, False,False, False, False, False, False,False, False, True, False, False,False, False, False, False, False)
-layer14 = (False, False, False, False, False,False, False, False, False, False,False, False, False, True, False,False, False, False, False, False)
-layer15 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, True,False, False, False, False, False)
-layer16 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,True, False, False, False, False)
-layer17 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, True, False, False, False)
-layer18 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, True, False, False)
-layer19 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, True, False)
-layer20 = (False, False, False, False, False,False, False, False, False, False,False, False, False, False, False,False, False, False, False, True)
-
-layer = (layer1,layer2,layer3,layer4,layer5,layer6,layer7,layer8,layer9,layer10,layer11,layer12,layer13,layer14,layer15,layer16,layer17,layer18,layer19,layer20)
-chosen_shift = [-40,18,-30]
-radius = 0.5
-
-'''
-'''
-partxcen+=chosen_shift[0]
-partycen+=chosen_shift[1]
-partzcen+=chosen_shift[2]
-scaling = .216/0.5
-partxcen*=scaling
-partycen*=scaling
-partzcen*=scaling
-radius*=scaling
-'''
-'''
-partnum = 0
-bpy.ops.mesh.primitive_uv_sphere_add(location=[partxcen[0],partycen[0],partzcen[0]],radius=radius,segments = 8, ring_count = 4)
-bpy.context.active_object.name = 'Sphere{:.0f}'.format(partnum)
-#Smooth the object for viewing
-bpy.ops.object.shade_smooth()
-# Set the material color
-setMaterial(bpy.context.object, purple)
-
-src_obj = bpy.context.active_object
-scn = bpy.context.scene
-for i in range(len(partxcen)):
-    partnum += 1
-    # Draw a single sphere of a cluster at location of radius size in -a given layer
-    #new_obj = bpy.data.objects.new('Sphere{:.0f}'.format(partnum), src_obj.data)
-    new_obj = src_obj.copy()
-    new_obj.name = 'Sphere{:.0f}'.format(partnum)
-    new_obj.location = [partxcen[i],partycen[i],partzcen[i]]
-    
-    print(new_obj.name)
-    #new_obj.data = src_obj.data.copy()
-    scn.collection.objects.link(new_obj)
-    # Name the object
-    #new_obj.name = 'Sphere{:.0f}'.format(partnum)
-        
-
-
-bpy.context.view_layer.update()
-           
-'''
